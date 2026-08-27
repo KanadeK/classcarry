@@ -2,9 +2,19 @@ from __future__ import annotations
 
 import csv
 import json
-import subprocess
-import sys
+from dataclasses import dataclass
 from pathlib import Path
+
+import pytest
+
+from classcarry.cli import main
+
+
+@dataclass(frozen=True)
+class CliResult:
+    returncode: int
+    stdout: str
+    stderr: str
 
 
 def valid_data() -> dict[str, object]:
@@ -34,21 +44,22 @@ def write_input(path: Path, data: dict[str, object]) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
-def run_cli(*arguments: object) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "classcarry", *(str(argument) for argument in arguments)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+def run_cli(capsys: pytest.CaptureFixture[str], *arguments: object) -> CliResult:
+    try:
+        returncode = main([str(argument) for argument in arguments])
+    except SystemExit as error:
+        assert isinstance(error.code, int)
+        returncode = error.code
+    captured = capsys.readouterr()
+    return CliResult(returncode, captured.out, captured.err)
 
 
-def test_validate_and_version_commands(tmp_path: Path) -> None:
+def test_validate_and_version_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     source = tmp_path / "week.json"
     write_input(source, valid_data())
 
-    validated = run_cli("validate", source)
-    version = run_cli("--version")
+    validated = run_cli(capsys, "validate", source)
+    version = run_cli(capsys, "--version")
 
     assert validated.returncode == 0
     assert "VALID: CLI week" in validated.stdout
@@ -56,13 +67,15 @@ def test_validate_and_version_commands(tmp_path: Path) -> None:
     assert version.stdout.strip() == "classcarry 0.1.0"
 
 
-def test_validate_json_format_and_invalid_json(tmp_path: Path) -> None:
+def test_validate_json_format_and_invalid_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     source = tmp_path / "week.json"
     write_input(source, valid_data())
 
-    valid = run_cli("validate", source, "--format", "json")
+    valid = run_cli(capsys, "validate", source, "--format", "json")
     source.write_text("{broken", encoding="utf-8")
-    invalid = run_cli("validate", source)
+    invalid = run_cli(capsys, "validate", source)
 
     assert json.loads(valid.stdout) == {
         "status": "valid",
@@ -76,12 +89,14 @@ def test_validate_json_format_and_invalid_json(tmp_path: Path) -> None:
     assert "line 1" in invalid.stderr
 
 
-def test_plan_writes_exact_artifact_contract(tmp_path: Path) -> None:
+def test_plan_writes_exact_artifact_contract(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     source = tmp_path / "week.json"
     output = tmp_path / "out"
     write_input(source, valid_data())
 
-    completed = run_cli("plan", source, "--output-dir", output)
+    completed = run_cli(capsys, "plan", source, "--output-dir", output)
 
     assert completed.returncode == 0, completed.stderr
     assert {path.name for path in output.iterdir()} == {
@@ -96,7 +111,9 @@ def test_plan_writes_exact_artifact_contract(tmp_path: Path) -> None:
     assert payload["transfers"]
 
 
-def test_report_escapes_html_and_neutralizes_spreadsheet_cells(tmp_path: Path) -> None:
+def test_report_escapes_html_and_neutralizes_spreadsheet_cells(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     data = valid_data()
     data["name"] = "<script>alert(1)</script>"
     days = data["days"]
@@ -108,7 +125,7 @@ def test_report_escapes_html_and_neutralizes_spreadsheet_cells(tmp_path: Path) -
     output = tmp_path / "out"
     write_input(source, data)
 
-    completed = run_cli("plan", source, "--output-dir", output)
+    completed = run_cli(capsys, "plan", source, "--output-dir", output)
 
     assert completed.returncode == 0, completed.stderr
     html = (output / "report.html").read_text(encoding="utf-8")
@@ -119,7 +136,9 @@ def test_report_escapes_html_and_neutralizes_spreadsheet_cells(tmp_path: Path) -
     assert rows[0]["day"] == "'=Monday"
 
 
-def test_infeasible_and_incomplete_plans_write_nothing(tmp_path: Path) -> None:
+def test_infeasible_and_incomplete_plans_write_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     data = valid_data()
     data["bag"] = {"empty_weight_g": 300, "max_total_weight_g": 900}
     source = tmp_path / "week.json"
@@ -127,10 +146,12 @@ def test_infeasible_and_incomplete_plans_write_nothing(tmp_path: Path) -> None:
     incomplete_output = tmp_path / "incomplete"
     write_input(source, data)
 
-    infeasible = run_cli("plan", source, "--output-dir", infeasible_output)
+    infeasible = run_cli(capsys, "plan", source, "--output-dir", infeasible_output)
     data["bag"] = {"empty_weight_g": 300, "max_total_weight_g": 1300}
     write_input(source, data)
-    incomplete = run_cli("plan", source, "--output-dir", incomplete_output, "--max-states", 1)
+    incomplete = run_cli(
+        capsys, "plan", source, "--output-dir", incomplete_output, "--max-states", 1
+    )
 
     assert infeasible.returncode == 1
     assert "INFEASIBLE [required_set_over_limit]" in infeasible.stderr
@@ -140,7 +161,9 @@ def test_infeasible_and_incomplete_plans_write_nothing(tmp_path: Path) -> None:
     assert not incomplete_output.exists()
 
 
-def test_existing_output_directory_is_not_overwritten(tmp_path: Path) -> None:
+def test_existing_output_directory_is_not_overwritten(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     source = tmp_path / "week.json"
     output = tmp_path / "out"
     output.mkdir()
@@ -148,9 +171,48 @@ def test_existing_output_directory_is_not_overwritten(tmp_path: Path) -> None:
     marker.write_text("owner data", encoding="utf-8")
     write_input(source, valid_data())
 
-    completed = run_cli("plan", source, "--output-dir", output)
+    completed = run_cli(capsys, "plan", source, "--output-dir", output)
 
     assert completed.returncode == 2
     assert "already exists" in completed.stderr
     assert marker.read_text(encoding="utf-8") == "owner data"
     assert {path.name for path in output.iterdir()} == {"keep.txt"}
+
+
+def test_boundary_read_and_write_failures_return_exit_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = run_cli(capsys, "validate", tmp_path / "missing.json")
+    invalid_utf8 = tmp_path / "invalid.json"
+    invalid_utf8.write_bytes(b"\xff")
+    encoded = run_cli(capsys, "validate", invalid_utf8, "--format", "json")
+
+    source = tmp_path / "week.json"
+    write_input(source, valid_data())
+    parent_file = tmp_path / "not-a-directory"
+    parent_file.write_text("data", encoding="utf-8")
+    write_failed = run_cli(capsys, "plan", source, "--output-dir", parent_file / "output")
+
+    assert missing.returncode == 2
+    assert "cannot read file" in missing.stderr
+    assert encoded.returncode == 2
+    assert json.loads(encoded.stdout)["status"] == "invalid"
+    assert write_failed.returncode == 2
+    assert "cannot write output" in write_failed.stderr
+
+
+def test_invalid_search_limit_is_a_command_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    completed = run_cli(
+        capsys,
+        "plan",
+        "unused.json",
+        "--output-dir",
+        "unused",
+        "--max-states",
+        "0",
+    )
+
+    assert completed.returncode == 2
+    assert "expected a positive integer" in completed.stderr

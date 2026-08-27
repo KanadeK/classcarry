@@ -28,6 +28,18 @@ That narrow combination is ClassCarry's novelty claim.
 
 ## Demand and distribution thesis
 
+Current guidance repeatedly joins the three inputs that ClassCarry models. The
+[Associated Press](https://apnews.com/article/b4b0e22c66fa84e57e0252bc8446e51b) reported in August
+2026 that device, book, instrument, and sports loads accumulate while lockers are not universally
+available. Israel's
+[Ministry of Health](https://me.health.gov.il/en/parenting/know-more/growth-and-development/school-bags/)
+advises carrying only what is needed that day and checking locker availability. A
+[Singapore school guide](https://www.qihuapri.moe.edu.sg/resources/parents/school-bag-and-back-care-advice/)
+explicitly tells students to pack against the daily timetable.
+
+ClassCarry does not turn those sources into a medical recommendation; its ceiling remains a
+user-supplied value. It makes the timetable/item/storage relationship executable.
+
 The problem is easy to demonstrate with a before/after weekly report, understandable without a
 developer background, privacy-friendly, and timely around school terms. Those traits can improve
 sharing and repository visits. They do not guarantee stars; clear examples, reliable releases,

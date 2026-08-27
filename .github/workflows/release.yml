@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  github-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.5"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync locked environment
+        run: uv sync --locked --all-extras --dev
+
+      - name: Run complete release gate
+        run: uv run python scripts/check.py
+
+      - name: Build release assets
+        run: |
+          uv build --out-dir dist
+          uv run python scripts/package_demo.py --output dist/classcarry-demo-v0.1.0.zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          dist/classcarry-0.1.0-py3-none-any.whl
+          dist/classcarry-0.1.0.tar.gz
+          dist/classcarry-demo-v0.1.0.zip
+          --verify-tag
+          --title "ClassCarry v0.1.0"
+          --notes-file docs/release-notes-v0.1.0.md

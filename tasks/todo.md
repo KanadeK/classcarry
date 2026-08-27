@@ -5,8 +5,8 @@
 - [x] Parser and immutable model pass.
 - [x] Exact solver and diagnostic tests pass.
 - [x] CLI and report contract tests pass.
-- [ ] Examples and bilingual documentation pass.
-- [ ] Local release gate and fresh-install test pass.
+- [x] Examples and bilingual documentation pass.
+- [x] Local release gate and fresh-install test pass.
 - [ ] Git history is clean and reviewed.
 - [ ] Public repository, CI, tag, Release assets, contributors, and install are verified.
 - [ ] Delivery email is sent to `me`.

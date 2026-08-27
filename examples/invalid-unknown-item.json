@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "Unknown item reference",
+  "bag": {
+    "empty_weight_g": 400,
+    "max_total_weight_g": 2200
+  },
+  "items": [
+    {"id": "math", "label": "Mathematics book", "weight_g": 650, "initial_location": "home"}
+  ],
+  "days": [
+    {
+      "name": "Monday",
+      "periods": [
+        {"name": "Science", "requires": ["science"], "locker_access_before": false}
+      ],
+      "after_school_locker_access": false,
+      "homework": []
+    }
+  ]
+}

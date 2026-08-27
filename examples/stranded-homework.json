@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "Homework folder left behind",
+  "bag": {
+    "empty_weight_g": 400,
+    "max_total_weight_g": 2200
+  },
+  "items": [
+    {"id": "essay", "label": "Essay folder", "weight_g": 250, "initial_location": "locker"}
+  ],
+  "days": [
+    {
+      "name": "Monday",
+      "periods": [],
+      "after_school_locker_access": false,
+      "homework": ["essay"]
+    }
+  ]
+}

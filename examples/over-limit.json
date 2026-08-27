@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "Required set exceeds the ceiling",
+  "bag": {
+    "empty_weight_g": 450,
+    "max_total_weight_g": 1700
+  },
+  "items": [
+    {"id": "atlas", "label": "Large atlas", "weight_g": 1600, "initial_location": "home"}
+  ],
+  "days": [
+    {
+      "name": "Monday",
+      "periods": [
+        {"name": "Geography", "requires": ["atlas"], "locker_access_before": false}
+      ],
+      "after_school_locker_access": false,
+      "homework": []
+    }
+  ]
+}

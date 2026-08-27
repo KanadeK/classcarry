@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "name": "Riverside sample week",
+  "bag": {
+    "empty_weight_g": 450,
+    "max_total_weight_g": 2200
+  },
+  "items": [
+    {"id": "pencil_case", "label": "Pencil case", "weight_g": 250, "initial_location": "home"},
+    {"id": "math", "label": "Mathematics book", "weight_g": 650, "initial_location": "home"},
+    {"id": "english", "label": "English reader", "weight_g": 520, "initial_location": "home"},
+    {"id": "science", "label": "Science binder", "weight_g": 780, "initial_location": "locker"},
+    {"id": "history", "label": "History book", "weight_g": 600, "initial_location": "locker"},
+    {"id": "art", "label": "Art portfolio", "weight_g": 900, "initial_location": "locker"},
+    {"id": "music", "label": "Music folder", "weight_g": 400, "initial_location": "home"},
+    {"id": "sports", "label": "Sports kit", "weight_g": 700, "initial_location": "locker"}
+  ],
+  "days": [
+    {
+      "name": "Monday",
+      "periods": [
+        {"name": "Mathematics", "requires": ["math", "pencil_case"], "locker_access_before": false},
+        {"name": "English", "requires": ["english", "pencil_case"], "locker_access_before": false},
+        {"name": "Science", "requires": ["science", "pencil_case"], "locker_access_before": true}
+      ],
+      "after_school_locker_access": true,
+      "homework": ["math", "english"]
+    },
+    {
+      "name": "Tuesday",
+      "periods": [
+        {"name": "History", "requires": ["history", "pencil_case"], "locker_access_before": true},
+        {"name": "Music", "requires": ["music", "pencil_case"], "locker_access_before": false}
+      ],
+      "after_school_locker_access": true,
+      "homework": ["history", "music"]
+    },
+    {
+      "name": "Wednesday",
+      "periods": [
+        {"name": "Art", "requires": ["art", "pencil_case"], "locker_access_before": true},
+        {"name": "Mathematics", "requires": ["math", "pencil_case"], "locker_access_before": true}
+      ],
+      "after_school_locker_access": true,
+      "homework": ["art", "math"]
+    },
+    {
+      "name": "Thursday",
+      "periods": [
+        {"name": "Science", "requires": ["science", "pencil_case"], "locker_access_before": true},
+        {"name": "English", "requires": ["english", "pencil_case"], "locker_access_before": false}
+      ],
+      "after_school_locker_access": true,
+      "homework": ["science", "english"]
+    },
+    {
+      "name": "Friday",
+      "periods": [
+        {"name": "Sports", "requires": ["sports"], "locker_access_before": true},
+        {"name": "History", "requires": ["history", "pencil_case"], "locker_access_before": true}
+      ],
+      "after_school_locker_access": true,
+      "homework": []
+    }
+  ]
+}
