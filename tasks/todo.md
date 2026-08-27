@@ -8,5 +8,5 @@
 - [x] Examples and bilingual documentation pass.
 - [x] Local release gate and fresh-install test pass.
 - [x] Git history is clean and reviewed.
-- [ ] Public repository, CI, tag, Release assets, contributors, and install are verified.
-- [ ] Delivery email is sent to `me`.
+- [x] Public repository, CI, tag, Release assets, contributors, and install are verified.
+- [x] Delivery email is sent to `me`.
