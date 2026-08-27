@@ -9,10 +9,12 @@ ClassCarry is a standard-library runtime package with four narrow boundaries:
    HTML.
 4. `cli.py` owns argument parsing, files, exit codes, and user-facing errors.
 
-Each frontier key is the complete location tuple in item order. Only the lowest lexicographic
-cost for an identical state survives: peak total weight, load score, then transfers. Different
-states are not heuristically pruned, because their future accessibility differs. If adding a
-unique state would cross the configured limit, the solver stops with an incomplete verdict.
+Each frontier key is the complete location tuple in item order. An identical location state may
+retain several component-wise non-dominated cost histories. This is necessary because a future
+heavy class can equalize two earlier peak weights, making the history with the lower cumulative
+load preferable. Different states are not heuristically pruned, because their future accessibility
+differs. If active state-cost labels would cross the configured limit, the solver stops with an
+incomplete verdict.
 
 The package performs no network access and runs no input-derived code. HTML text is escaped and
 CSV cells that spreadsheet programs could treat as formulas are neutralized at serialization.

@@ -70,8 +70,10 @@ The new output directory contains exactly:
 
 ## Limits and diagnostics
 
-The default exact-search frontier limit is 100,000 unique states. Crossing it returns exit 3 with
-`search_limit`, including the event and limit. Known structural failures include
+The default exact-search frontier limit is 100,000 active state-cost labels. A location state can
+retain multiple non-dominated histories when peak, cumulative load, and transfer count trade off.
+Crossing the limit returns exit 3 with `search_limit`, including the event and limit. Known
+structural failures include
 `required_set_over_limit` and `item_stranded`; a general exhausted frontier is
 `blocked_requirement`.
 

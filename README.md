@@ -104,9 +104,9 @@ machine has enough memory, or simplify the schedule. It does **not** mean the we
 
 Each item occupies exactly one state: home, locker, or bag. ClassCarry expands the week into home
 access, travel, optional locker access, class, return travel, arrival-home, and homework events.
-At each access point it enumerates legal transfers and retains the best cost for every distinct
-complete location state. It does not heuristically discard different states, because later access
-may make them behave differently.
+At each access point it enumerates legal transfers and retains the non-dominated cost histories
+for every distinct complete location state. It does not heuristically discard different states,
+because later access may make them behave differently.
 
 The objective is lexicographic:
 

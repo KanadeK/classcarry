@@ -144,3 +144,46 @@ def test_solver_is_deterministic() -> None:
     schedule = parse_schedule(deepcopy(schedule_data()))
 
     assert solve(schedule) == solve(schedule)
+
+
+def test_future_peak_does_not_hide_a_better_load_score() -> None:
+    data = {
+        "schema_version": 1,
+        "name": "Choose the later locker delivery",
+        "bag": {"empty_weight_g": 0, "max_total_weight_g": 30},
+        "items": [
+            {"id": "x", "label": "Future folder", "weight_g": 4, "initial_location": "home"},
+            {"id": "h", "label": "Day two book", "weight_g": 6, "initial_location": "home"},
+            {"id": "f", "label": "Heavy locker kit", "weight_g": 20, "initial_location": "locker"},
+        ],
+        "days": [
+            {
+                "name": "Monday",
+                "periods": [
+                    {"name": "One", "requires": [], "locker_access_before": False},
+                    {"name": "Two", "requires": [], "locker_access_before": False},
+                    {"name": "Three", "requires": [], "locker_access_before": False},
+                ],
+                "after_school_locker_access": True,
+                "homework": [],
+            },
+            {
+                "name": "Tuesday",
+                "periods": [
+                    {
+                        "name": "Combined lab",
+                        "requires": ["x", "h", "f"],
+                        "locker_access_before": True,
+                    }
+                ],
+                "after_school_locker_access": False,
+                "homework": [],
+            },
+        ],
+    }
+
+    result = solve(parse_schedule(data))
+
+    assert result.objective is not None
+    assert result.objective.peak_total_weight_g == 30
+    assert result.objective.carried_load_score_g_steps == 70

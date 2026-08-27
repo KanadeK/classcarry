@@ -44,8 +44,8 @@ ClassCarry intentionally writes no report for an infeasible input.
 
 ## Plan exits 3
 
-`search_limit` means no conclusion was reached. Retry with a larger explicit frontier only if
-memory permits:
+`search_limit` means the active state-cost label frontier crossed the configured budget and no
+conclusion was reached. Retry with a larger explicit frontier only if memory permits:
 
     uv run classcarry plan week.json --output-dir out --max-states 250000
 

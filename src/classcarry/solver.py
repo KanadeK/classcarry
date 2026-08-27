@@ -81,6 +81,24 @@ class _Node:
     transfers: tuple[Transfer, ...]
 
 
+def _dominates(left: Objective, right: Objective) -> bool:
+    return (
+        left.peak_total_weight_g <= right.peak_total_weight_g
+        and left.carried_load_score_g_steps <= right.carried_load_score_g_steps
+        and left.transfers <= right.transfers
+    )
+
+
+def _insert_nondominated(nodes: list[_Node], candidate: _Node) -> tuple[list[_Node], int, bool]:
+    if any(_dominates(node.objective, candidate.objective) for node in nodes):
+        return nodes, 0, False
+    retained = [node for node in nodes if not _dominates(candidate.objective, node.objective)]
+    delta = 1 - (len(nodes) - len(retained))
+    retained.append(candidate)
+    retained.sort(key=lambda node: node.objective)
+    return retained, delta, True
+
+
 def _bag_weight(state: State, items: tuple[Item, ...], bag: Bag) -> int:
     return bag.empty_weight_g + sum(
         item.weight_g
@@ -211,100 +229,110 @@ def solve(schedule: Schedule, *, max_states: int = DEFAULT_MAX_STATES) -> PlanRe
         )
 
     initial_state = tuple(item.initial_location for item in schedule.items)
-    frontier: dict[State, _Node] = {initial_state: _Node(Objective(0, 0, 0), (), ())}
+    frontier: dict[State, list[_Node]] = {initial_state: [_Node(Objective(0, 0, 0), (), ())]}
     states_explored = 1
 
     for event in _timeline(schedule):
         if event.storage is not None:
-            next_frontier: dict[State, _Node] = {}
+            next_frontier: dict[State, list[_Node]] = {}
+            label_count = 0
             ordered = sorted(
                 frontier.items(), key=lambda pair: tuple(location.value for location in pair[0])
             )
-            for state, node in ordered:
+            for state, nodes in ordered:
                 accessible = tuple(
                     index
                     for index, location in enumerate(state)
                     if location is Location.BAG or location is event.storage
                 )
-                for mask in range(1 << len(accessible)):
-                    locations = list(state)
-                    changes: list[Transfer] = []
-                    for bit, item_index in enumerate(accessible):
-                        destination = Location.BAG if mask & (1 << bit) else event.storage
-                        source = locations[item_index]
-                        locations[item_index] = destination
-                        if source is not destination:
-                            changes.append(
-                                Transfer(
-                                    day=event.day,
-                                    event=event.event,
-                                    item_id=schedule.items[item_index].id,
-                                    from_location=source.value,
-                                    to_location=destination.value,
+                for node in nodes:
+                    for mask in range(1 << len(accessible)):
+                        locations = list(state)
+                        changes: list[Transfer] = []
+                        for bit, item_index in enumerate(accessible):
+                            destination = Location.BAG if mask & (1 << bit) else event.storage
+                            source = locations[item_index]
+                            locations[item_index] = destination
+                            if source is not destination:
+                                changes.append(
+                                    Transfer(
+                                        day=event.day,
+                                        event=event.event,
+                                        item_id=schedule.items[item_index].id,
+                                        from_location=source.value,
+                                        to_location=destination.value,
+                                    )
                                 )
+                        new_state = tuple(locations)
+                        if (
+                            _bag_weight(new_state, schedule.items, schedule.bag)
+                            > schedule.bag.max_total_weight_g
+                        ):
+                            continue
+                        objective = Objective(
+                            node.objective.peak_total_weight_g,
+                            node.objective.carried_load_score_g_steps,
+                            node.objective.transfers + len(changes),
+                        )
+                        candidate = _Node(
+                            objective=objective,
+                            steps=(*node.steps, _step(event, new_state, schedule)),
+                            transfers=(*node.transfers, *changes),
+                        )
+                        existing = next_frontier.get(new_state, [])
+                        retained, delta, inserted = _insert_nondominated(existing, candidate)
+                        if not inserted:
+                            continue
+                        if label_count + delta > max_states:
+                            diagnostic = Diagnostic(
+                                code="search_limit",
+                                message=(
+                                    f"The frontier at {event.day} / {event.event} would exceed "
+                                    f"{max_states} state-cost labels; no feasibility conclusion "
+                                    "was reached."
+                                ),
+                                day=event.day,
+                                event=event.event,
+                                limit=max_states,
                             )
-                    new_state = tuple(locations)
-                    if (
-                        _bag_weight(new_state, schedule.items, schedule.bag)
-                        > schedule.bag.max_total_weight_g
-                    ):
-                        continue
-                    objective = Objective(
-                        node.objective.peak_total_weight_g,
-                        node.objective.carried_load_score_g_steps,
-                        node.objective.transfers + len(changes),
-                    )
-                    candidate = _Node(
-                        objective=objective,
-                        steps=(*node.steps, _step(event, new_state, schedule)),
-                        transfers=(*node.transfers, *changes),
-                    )
-                    existing = next_frontier.get(new_state)
-                    if existing is not None:
-                        if candidate.objective < existing.objective:
-                            next_frontier[new_state] = candidate
-                        continue
-                    if len(next_frontier) >= max_states:
-                        diagnostic = Diagnostic(
-                            code="search_limit",
-                            message=(
-                                f"The frontier at {event.day} / {event.event} would exceed "
-                                f"{max_states} states; no feasibility conclusion was reached."
-                            ),
-                            day=event.day,
-                            event=event.event,
-                            limit=max_states,
-                        )
-                        return PlanResult(
-                            verdict=Verdict.INCOMPLETE,
-                            objective=None,
-                            steps=(),
-                            transfers=(),
-                            diagnostics=(diagnostic,),
-                            states_explored=states_explored,
-                        )
-                    next_frontier[new_state] = candidate
-                    states_explored += 1
+                            return PlanResult(
+                                verdict=Verdict.INCOMPLETE,
+                                objective=None,
+                                steps=(),
+                                transfers=(),
+                                diagnostics=(diagnostic,),
+                                states_explored=states_explored,
+                            )
+                        if not existing:
+                            states_explored += 1
+                        next_frontier[new_state] = retained
+                        label_count += delta
             frontier = next_frontier
             continue
 
         next_frontier = {}
-        for state, node in frontier.items():
+        for state, nodes in frontier.items():
             if any(state[index] not in event.allowed for index in event.required):
                 continue
             weight = _bag_weight(state, schedule.items, schedule.bag)
-            objective = node.objective
-            if event.counts_load:
-                objective = Objective(
-                    max(objective.peak_total_weight_g, weight),
-                    objective.carried_load_score_g_steps + weight,
-                    objective.transfers,
+            for node in nodes:
+                objective = node.objective
+                if event.counts_load:
+                    objective = Objective(
+                        max(objective.peak_total_weight_g, weight),
+                        objective.carried_load_score_g_steps + weight,
+                        objective.transfers,
+                    )
+                candidate = _Node(
+                    objective=objective,
+                    steps=(*node.steps, _step(event, state, schedule)),
+                    transfers=node.transfers,
                 )
-            next_frontier[state] = _Node(
-                objective=objective,
-                steps=(*node.steps, _step(event, state, schedule)),
-                transfers=node.transfers,
-            )
+                retained, _, inserted = _insert_nondominated(
+                    next_frontier.get(state, []), candidate
+                )
+                if inserted:
+                    next_frontier[state] = retained
 
         if not next_frontier:
             stranded = tuple(
@@ -336,7 +364,7 @@ def solve(schedule: Schedule, *, max_states: int = DEFAULT_MAX_STATES) -> PlanRe
         frontier = next_frontier
 
     final_state, final_node = min(
-        frontier.items(),
+        ((state, node) for state, nodes in frontier.items() for node in nodes),
         key=lambda pair: (
             pair[1].objective,
             tuple(location.value for location in pair[0]),

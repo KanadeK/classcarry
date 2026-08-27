@@ -41,7 +41,12 @@ def _parser() -> argparse.ArgumentParser:
     plan = commands.add_parser("plan", help="solve a schedule and write local reports")
     plan.add_argument("input", type=Path)
     plan.add_argument("--output-dir", type=Path, required=True)
-    plan.add_argument("--max-states", type=_positive_integer, default=DEFAULT_MAX_STATES)
+    plan.add_argument(
+        "--max-states",
+        type=_positive_integer,
+        default=DEFAULT_MAX_STATES,
+        help="maximum active state-cost labels (default: %(default)s)",
+    )
     return parser
 
 
